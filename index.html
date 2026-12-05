@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Pulse &amp; Pool Survival Radar</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0e1116; color:#e6e9ef; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .panel { background:#151a22; border:1px solid #232b36; border-radius:14px; }
+  .muted { color:#8b95a5; }
+  .num { font-variant-numeric: tabular-nums; }
+  .btn { background:#1c232e; border:1px solid #2a3442; border-radius:9px; padding:.4rem .8rem; font-size:.85rem; transition:background .15s; }
+  .btn:hover { background:#252e3b; }
+  .btn-accent { background:#5eead4; color:#06231f; border-color:#5eead4; font-weight:600; }
+  .btn-accent:hover { background:#7ff0de; }
+  .inp { background:#0e1116; border:1px solid #2a3442; border-radius:9px; padding:.55rem .75rem; width:100%; font-size:.9rem; }
+  :focus-visible { outline:2px solid #5eead4; outline-offset:2px; }
+  th { text-align:left; font-weight:500; color:#8b95a5; font-size:.78rem; padding:.5rem .75rem; white-space:nowrap; }
+  td { padding:.55rem .75rem; border-top:1px solid #1e2631; font-size:.88rem; white-space:nowrap; }
+  .tab[aria-selected="true"] { background:#5eead4; color:#06231f; border-color:#5eead4; font-weight:600; }
+  .meter { height:10px; border-radius:99px; background:#0e1116; overflow:hidden; }
+  .meter > div { height:100%; transition:width .5s ease; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<header class="border-b border-[#232b36]">
+  <div class="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight">Solana Pulse &amp; Pool Survival Radar</h1>
+      <p class="muted text-sm mt-1">Is this pool deep enough to last? Live Solana DEX data, explained in plain English.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" class="btn text-sm">Data powered by CoinGecko API</a>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- Price strip -->
+  <section class="panel p-5" aria-labelledby="price-h">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 id="price-h" class="muted text-sm">SOL price</h2>
+        <div class="flex items-baseline gap-3 mt-1">
+          <span id="p-usd" class="text-4xl font-semibold num">…</span>
+          <span id="p-chg" class="text-sm num"></span>
+        </div>
+      </div>
+      <div class="flex gap-8">
+        <div><div class="muted text-xs">Ghana cedi</div><div id="p-ghs" class="text-xl num">…</div></div>
+        <div><div class="muted text-xs">Nigerian naira</div><div id="p-ngn" class="text-xl num">…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Inspector -->
+  <section class="panel p-5" aria-labelledby="insp-h">
+    <h2 id="insp-h" class="text-lg font-semibold">Solana Token Liquidity &amp; Survival Inspector</h2>
+    <p class="muted text-sm mt-1">Paste any Solana mint address, or pick a preset.</p>
+    <div class="flex flex-wrap gap-2 mt-4" id="presets"></div>
+    <div class="flex gap-2 mt-3">
+      <input id="mint" class="inp" placeholder="Solana mint address" autocomplete="off" spellcheck="false" aria-label="Solana mint address">
+      <button id="inspect" class="btn btn-accent shrink-0">Inspect token</button>
+    </div>
+    <div id="insp-out" class="mt-5"></div>
+  </section>
+
+  <!-- Briefing + chart -->
+  <section class="grid lg:grid-cols-2 gap-6">
+    <div class="panel p-5 flex flex-col" aria-labelledby="brief-h">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="brief-h" class="text-lg font-semibold">Auto Daily Media Briefing</h2>
+        <button id="copy" class="btn btn-accent">Copy briefing</button>
+      </div>
+      <p class="muted text-sm mt-1">Ready to paste into X or a newsletter. Rebuilds with every data refresh.</p>
+      <textarea id="brief" readonly rows="12" class="inp mt-4 flex-1 leading-relaxed" aria-label="Daily briefing text"></textarea>
+      <div id="copy-msg" class="text-sm mt-2 h-5 text-[#5eead4]" role="status"></div>
+    </div>
+    <div class="panel p-5" aria-labelledby="chart-h">
+      <h2 id="chart-h" class="text-lg font-semibold">Liquidity vs. 24h volume</h2>
+      <p class="muted text-sm mt-1">Top 8 pools from the list selected below (USD, log scale).</p>
+      <div class="mt-4 h-72"><canvas id="chart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Pools -->
+  <section class="panel p-5" aria-labelledby="pools-h">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="pools-h" class="text-lg font-semibold">Pool survival radar</h2>
+      <div class="flex gap-2" role="tablist">
+        <button class="btn tab" role="tab" data-tab="trending" aria-selected="true">Trending pools</button>
+        <button class="btn tab" role="tab" data-tab="new" aria-selected="false">New pools</button>
+        <button id="refresh" class="btn">Refresh</button>
+      </div>
+    </div>
+    <div id="status" class="muted text-xs mt-2" role="status"></div>
+    <div class="overflow-x-auto mt-3">
+      <table class="w-full">
+        <thead><tr><th>Pool</th><th>Liquidity</th><th>24h volume</th><th>FDV</th><th>Liq / FDV</th><th>24h change</th><th>Age</th><th>Survival</th><th></th></tr></thead>
+        <tbody id="pool-body"></tbody>
+      </table>
+    </div>
+    <p class="muted text-xs mt-3">Survival Score is a rule-of-thumb estimate from liquidity, FDV ratio, turnover, age and buy/sell balance. It is not financial advice.</p>
+  </section>
+
+  <!-- API key -->
+  <section class="panel p-5" aria-labelledby="key-h">
+    <h2 id="key-h" class="text-sm font-semibold">Paste CG-Pro API Key (optional)</h2>
+    <p class="muted text-xs mt-1">Without a key the app uses CoinGecko's public endpoints with a 60-second cache. A key is saved only in this browser's localStorage and sent only to CoinGecko.</p>
+    <div class="flex flex-wrap gap-2 mt-3">
+      <input id="key" type="password" class="inp max-w-md" placeholder="CG-… (Pro API key)" autocomplete="off" aria-label="CoinGecko Pro API key">
+      <button id="key-save" class="btn">Save key</button>
+      <button id="key-clear" class="btn">Remove key</button>
+      <span id="key-msg" class="muted text-sm self-center"></span>
+    </div>
+  </section>
+</main>
+
+<footer class="border-t border-[#232b36] mt-8">
+  <div class="max-w-6xl mx-auto px-4 py-6 flex flex-wrap items-center justify-between gap-2 text-sm muted">
+    <span>Solana Pulse &amp; Pool Survival Radar. Built for the Long Tail: Analytics, Data &amp; Media hackathon.</span>
+    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" class="underline hover:text-[#5eead4]">Data powered by CoinGecko API</a>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
