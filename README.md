@@ -1,6 +1,7 @@
 # Solana Pulse & Pool Survival Radar
 
-**Live Demo:** https://cerulean-horse-1f00a3.netlify.app/
+**Live Demo:** https://joshuasaint112.github.io/solana-pulse-radar/
+
 
 Solana Pulse & Pool Survival Radar is a lightweight, browser-based onchain analytics and media briefing dashboard built for the **Long Tail: Analytics, Data & Media with CoinGecko Data** hackathon. It translates live Solana DEX liquidity, FDV ratios, pool age, and 24-hour buy/sell order flow into plain-English **Pool Survival Scores (0–100)** and one-click shareable daily briefings.
 
