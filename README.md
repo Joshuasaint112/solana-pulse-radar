@@ -10,9 +10,9 @@ Solana Pulse & Pool Survival Radar is a lightweight, browser-based onchain analy
 
 ## Screenshots
 
-![Solana Pulse Overview](screenshot-1.png)
-![Token Liquidity & Survival Inspector](screenshot-2.png)
-![Pool Survival Radar Table](screenshot-3.png)
+![Solana Pulse Overview](Screenshot%202026-12-05%20020159.png)
+![Token Liquidity & Survival Inspector](Screenshot%202026-12-05%20020408.png)
+![Pool Survival Radar Table](Screenshot%202026-12-05%20020450.png)
 
 ---
 
